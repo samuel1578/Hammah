@@ -6,13 +6,17 @@ interface AvailabilityLabelProps {
 }
 
 export function AvailabilityLabel({ availability, className = "" }: AvailabilityLabelProps) {
-  const isAvailable = availability === "AVAILABLE";
+  const label = {
+    AVAILABLE: "Available",
+    COMING_SOON: "Coming soon",
+    SOLD_OUT: "Sold out",
+  }[availability];
 
   return (
     <span
       className={`availability-badge ${className}`}
     >
-      {isAvailable ? "Available" : "Coming soon"}
+      {label}
     </span>
   );
 }
