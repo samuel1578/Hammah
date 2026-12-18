@@ -239,7 +239,7 @@
 - Error states: public error boundary, global error, branded 404 for unmatched URLs
 - `/dev/media` env-gating (`ENABLE_DEV_ROUTES`)
 - `next.config.ts`: dead `media.slbyhammah.com` host removed; R2 host derived from `CLOUDFLARE_R2_PUBLIC_BASE_URL`
-- `middleware.ts` → `proxy.ts` (Next.js 16); `engines.node = 22.x` (Node 20 retired on Vercel)
+- `middleware.ts` → `proxy.ts` (Next.js 16). Node version left to Vercel Project Settings (24.x); an `engines` pin to 22.x broke the Vercel build (next/font/google resolution) and was reverted
 - Lint: 57 → 25 errors (catalogue/account `any` typed; 6 unused components removed)
 
 ### Remaining

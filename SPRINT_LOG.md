@@ -1889,3 +1889,7 @@ Make Google Search, Google Search Console, Bing, and browsers consistently recog
 - **Rewired:** home hero (3/4 exact), home collection / world / POV / legacy / closing, Our Story, Legacy, Login, Signup. Manifest coverage: 24 exact, 27 substitutes (17 editorial: home-collection-02, shop-editorial-break, c001-detail-01/02, all story-* slots, legacy-hero/since/privileges, saved-hero, login-editorial, signup-step-01).
 - **Verified in headless Chromium:** /our-story, /legacy, /login, /signup, /collections → 0 Pixieset, 0 broken images, 0 console errors.
 - **Not fixable in code:** Pixieset product photos for Vandal (8), Ahenemaa (8), Atakorah (7), Akwamufie (primary) have **no R2 copy** — need new uploads + reassignment in Admin.
+
+### Sprint 0.20 hotfix — Vercel build
+
+- `engines.node = "22.x"` overrode the Vercel project setting (24.x) and the Vercel build failed resolving `next/font/google` (DM Sans). Not reproducible locally on Node 22 with a clean build. Pin removed; Node version is owned by Vercel Project Settings (24.x).
