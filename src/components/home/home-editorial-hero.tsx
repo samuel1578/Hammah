@@ -3,11 +3,14 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { useMediaLibraryUrl } from "@/components/media/editorial-media";
 
 /* ─────────────────────────────────────────────
    IMAGE CONFIGURATION
    
    Reorder, add, or remove to change the rotation.
+   URLs are the original Pixieset photos; they are
+   resolved to the Media Library copy at render.
    Desktop and mobile use the same images; CSS
    handles crop via object-position if needed.
    ───────────────────────────────────────────── */
@@ -44,6 +47,7 @@ const CYCLE_INTERVAL = 1500;
 export function HomeEditorialHero() {
   const [current, setCurrent] = useState(0);
   const shouldReduceMotion = useReducedMotion();
+  const resolveUrl = useMediaLibraryUrl();
 
   const advance = useCallback(() => {
     setCurrent((i) => (i + 1) % IMAGES.length);
@@ -55,7 +59,10 @@ export function HomeEditorialHero() {
     return () => clearInterval(id);
   }, [advance, shouldReduceMotion]);
 
-  const image = IMAGES[current];
+  const image = {
+    ...IMAGES[current],
+    src: resolveUrl(IMAGES[current].src, `home-hero-${current}`),
+  };
 
   return (
     <section

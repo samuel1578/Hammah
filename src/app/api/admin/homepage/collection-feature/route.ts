@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 export async function GET() {
@@ -20,7 +21,7 @@ export async function GET() {
   return NextResponse.json(data ?? null);
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -72,3 +73,5 @@ export async function PUT(request: NextRequest) {
 
   return NextResponse.json(data, { status: 201 });
 }
+
+export const PUT = withStorefrontRevalidation(handlePUT);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 export async function GET() {
@@ -18,7 +19,7 @@ export async function GET() {
   return NextResponse.json(data);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(data, { status: 201 });
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -86,7 +87,7 @@ export async function PUT(request: NextRequest) {
   return NextResponse.json({ message: "Reordered successfully." });
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -119,3 +120,7 @@ export async function DELETE(request: NextRequest) {
 
   return NextResponse.json({ message: "Removed from featured." });
 }
+
+export const POST = withStorefrontRevalidation(handlePOST);
+export const PUT = withStorefrontRevalidation(handlePUT);
+export const DELETE = withStorefrontRevalidation(handleDELETE);

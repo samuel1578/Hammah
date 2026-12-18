@@ -1,14 +1,22 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/seo/json-ld";
+import { EditorialMediaProvider } from "@/components/media/editorial-media";
+import { getEditorialImagePool } from "@/lib/catalogue";
 
-export default function PublicLayout({
+// Editorial images come from the Media Library; re-read at most every 60s.
+// Admin uploads/edits revalidate immediately (withStorefrontRevalidation).
+export const revalidate = 60;
+
+export default async function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const editorialPool = await getEditorialImagePool();
+
   return (
-    <>
+    <EditorialMediaProvider pool={editorialPool}>
       <OrganizationJsonLd />
       <WebSiteJsonLd />
       <SiteHeader />
@@ -19,6 +27,6 @@ export default function PublicLayout({
         {children}
       </main>
       <SiteFooter />
-    </>
+    </EditorialMediaProvider>
   );
 }

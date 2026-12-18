@@ -1838,3 +1838,54 @@ Make Google Search, Google Search Console, Bing, and browsers consistently recog
 | `npm run lint` (scoped to changed files) | ✅ 0 new findings — only pre-existing `no-img-element` warnings and pre-existing `order-drawer` hook/React-Compiler errors, line-shifted; repo-wide baseline unchanged at 266 problems (114 errors) |
 
 ### Status — Price Treatment Exploration + Ribeye Typography + Gallery Auto-Flow: COMPLETE
+
+---
+
+## December 18, 2026 — Sprint 0.20 Part 1 — Production Hardening
+
+- **Status:** ✅ Part 1 complete (Sprint 0.20 in progress)
+- **Objective:** Make the storefront cacheable, add error states, gate dev tools, clean config, reduce lint debt
+
+### Caching
+- New `src/lib/supabase/public.ts` — cookieless anonymous client; `src/lib/catalogue/queries.ts` + `ctas.ts` use it (RLS unchanged: published rows only)
+- `export const revalidate = 60` on `/`, `/shop`, `/collections`, `/collections/[slug]`, `/product/[slug]`; `3600` on `/sitemap.xml`
+- `generateStaticParams` on both `[slug]` routes (reuses sitemap slug queries)
+- New `src/lib/catalogue/revalidate.ts` — `withStorefrontRevalidation()` wraps every Admin POST/PUT/PATCH/DELETE route (except notification settings); on 2xx calls `revalidatePath("/", "layout")`
+- Verified with `next start`: catalogue pages return `x-nextjs-cache: HIT`
+
+### Error states
+- `src/app/(public)/error.tsx`, `src/app/global-error.tsx`, `src/app/(public)/not-found.tsx`, `src/app/not-found.tsx` (header/footer, noindex)
+- Product/collection 404s still stream an empty HTML body, rendered client-side — verified identical on the pre-sprint build (not a regression)
+
+### Config
+- `/dev/*` → 404 in production unless `ENABLE_DEV_ROUTES=true` (`src/app/dev/layout.tsx`)
+- `next.config.ts`: removed dead `media.slbyhammah.com`; R2 host derived from `CLOUDFLARE_R2_PUBLIC_BASE_URL`
+- `src/middleware.ts` → `src/proxy.ts` (Next.js 16 naming, behaviour unchanged)
+- `package.json` `engines.node = "22.x"` (Vercel retired Node 20 on Oct 1, 2026)
+
+### Lint
+- Typed catalogue query rows (`ProductRow`, `MediaRow`, …) and account order/saved pages (`OrderItemRow` in `src/lib/orders/types.ts`)
+- Removed unused: `home-hero`, `home-scrollytelling-hero` (2 rules-of-hooks errors), `category-feature`, `editorial-heading`, `rotating-detail-images`, `swipe-hint-toast`
+
+### Validation
+
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | ✅ Clean |
+| `npm run build` | ✅ 64 pages; catalogue routes ISR |
+| `npx eslint src` | ⚠️ 25 errors / 65 warnings (was 57 / 78) — remaining are React Compiler rules in admin, order drawer, Our Story |
+
+### Sprint 0.20 Part 1 addendum — Pixieset gallery offline, rotating sections → Media Library
+
+- **Finding:** all 160 Pixieset URLs (`src/data/pixieset-collection-001.ts`, gallery 638827911) return **403 AccessDenied** at every size; the gallery page is 403 too. The pool is gone.
+- **Fix:** "In the Details" (`home-craft.tsx`) and the Our Story craft section now rotate images from the **Admin Media Library** — new `getEditorialImagePool()` in `src/lib/catalogue/queries.ts` (image `media_assets`, Pixieset URLs excluded; 56 R2 images, all HTTP 200). Pages fetch the pool server-side and pass it down; `useRotatingImagePair(pool)` now indexes into that list, stays still with < 3 images, and never emits an empty `src`. `/our-story` is now ISR (60s) so new uploads appear (Admin upload revalidates immediately).
+- **Verified in headless Chromium:** both sections load R2 images, homepage pair rotates, 0 console errors.
+- **Still broken (Pixieset):** `media-manifest.ts` slots (homepage hero/collection/world/POV/legacy/closing, Our Story hero/POV/sourcing/closing, auth + legacy pages) and Media Library rows for products **Vandal (8), Ahenemaa (8), Atakorah (7), Akwamufie (1)**.
+
+### Sprint 0.20 Part 1 addendum 2 — All editorial imagery → Media Library
+
+- **New:** `src/components/media/editorial-media.tsx` — `EditorialMediaProvider` (pool fetched once in `src/app/(public)/layout.tsx` via `getEditorialImagePool()`, layout now `revalidate = 60`), `useEditorialMedia()` (manifest lookups) and `useMediaLibraryUrl()` (hardcoded URLs).
+- **Resolution rule:** a slot whose Pixieset photo was uploaded to the Media Library (R2 file name keeps the Pixieset hash) shows that exact copy; otherwise a Media Library image picked deterministically from the slot id. Local files, video and Kaftan/Footwear reference imagery unchanged.
+- **Rewired:** home hero (3/4 exact), home collection / world / POV / legacy / closing, Our Story, Legacy, Login, Signup. Manifest coverage: 24 exact, 27 substitutes (17 editorial: home-collection-02, shop-editorial-break, c001-detail-01/02, all story-* slots, legacy-hero/since/privileges, saved-hero, login-editorial, signup-step-01).
+- **Verified in headless Chromium:** /our-story, /legacy, /login, /signup, /collections → 0 Pixieset, 0 broken images, 0 console errors.
+- **Not fixable in code:** Pixieset product photos for Vandal (8), Ahenemaa (8), Atakorah (7), Akwamufie (primary) have **no R2 copy** — need new uploads + reassignment in Admin.

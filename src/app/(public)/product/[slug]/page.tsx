@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublishedProductBySlug, getRelatedProducts } from "@/lib/catalogue";
+import { getPublishedProductBySlug, getRelatedProducts, getPublishedProductSitemapEntries } from "@/lib/catalogue";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import { PdpClient } from "@/components/product/pdp-client";
 import type { Product } from "@/types/products";
 import { BreadcrumbListJsonLd, ProductJsonLd } from "@/components/seo/json-ld";
 import { OG_IMAGE, OG_IMAGE_PATH, SITE_NAME, absoluteUrl } from "@/lib/seo/site";
+
+// ISR: catalogue data is re-read at most every 60s; Admin saves revalidate immediately.
+export const revalidate = 60;
+
+// Prerender every published product at build; new ones render on first visit.
+export async function generateStaticParams() {
+  const entries = await getPublishedProductSitemapEntries();
+  return entries.map(({ slug }) => ({ slug }));
+}
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;

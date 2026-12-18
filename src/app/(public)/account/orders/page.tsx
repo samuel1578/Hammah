@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Package } from "lucide-react";
+import type { OrderItemRow } from "@/lib/orders/types";
 
 export const metadata: Metadata = {
   title: "Orders",
@@ -63,9 +64,9 @@ export default async function AccountOrdersPage() {
 
       <div className="space-y-4">
         {orders.map((order) => {
-          const items = (order.order_items as any[]) ?? [];
+          const items = (order.order_items as OrderItemRow[] | null) ?? [];
           const firstItem = items[0];
-          const itemCount = items.reduce((sum: number, i: any) => sum + (i.quantity || 1), 0);
+          const itemCount = items.reduce((sum: number, i) => sum + (i.quantity || 1), 0);
 
           return (
             <Link

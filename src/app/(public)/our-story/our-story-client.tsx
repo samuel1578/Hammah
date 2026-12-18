@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useReducedMotion, AnimatePresence } from "motion/react";
-import { getMediaByRoute } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import type { MediaSlot } from "@/data/media-manifest";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { Reveal } from "@/components/motion/reveal";
@@ -29,7 +29,8 @@ import { AnimatedBrandMark } from "@/components/editorial/animated-brand-mark";
    10. Closing Campaign (full-bleed + CTA)
    ═══════════════════════════════════════════════════ */
 
-export function OurStoryPage() {
+export function OurStoryPage({ imagePool }: { imagePool: string[] }) {
+  const { getMediaByRoute } = useEditorialMedia();
   const media = getMediaByRoute("/our-story");
 
   const hero = media.find((m) => m.section === "hero");
@@ -204,7 +205,7 @@ export function OurStoryPage() {
       {/* ═══════════════════════════════════════
           6. CRAFT — ASYMMETRIC EDITORIAL
           ═══════════════════════════════════════ */}
-      <CraftSection />
+      <CraftSection imagePool={imagePool} />
 
       {/* ═══════════════════════════════════════
           6b. EDITORIAL STATEMENT
@@ -359,11 +360,11 @@ function PointOfViewSection({ povSlot }: { povSlot?: MediaSlot }) {
 
    Mobile: dominant → offset secondary → statement → copy.
 
-   Images rotate from Collection 001 pool using
+   Images rotate from the Admin Media Library using
    the shared useRotatingImagePair hook.
    ═══════════════════════════════════════════════════ */
 
-function CraftSection() {
+function CraftSection({ imagePool }: { imagePool: string[] }) {
   const shouldReduceMotion = useReducedMotion();
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -372,7 +373,7 @@ function CraftSection() {
     slotBUrl,
     shouldReduceMotion: _rotationReduced,
     sectionRef: rotationRef,
-  } = useRotatingImagePair();
+  } = useRotatingImagePair(imagePool);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,

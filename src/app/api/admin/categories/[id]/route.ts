@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(
@@ -30,7 +31,7 @@ export async function GET(
   return NextResponse.json({ ...category, product_count: product_count ?? 0 });
 }
 
-export async function PUT(
+async function handlePUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -86,7 +87,7 @@ export async function PUT(
   return NextResponse.json(data);
 }
 
-export async function DELETE(
+async function handleDELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -117,3 +118,6 @@ export async function DELETE(
 
   return NextResponse.json({ success: true });
 }
+
+export const PUT = withStorefrontRevalidation(handlePUT);
+export const DELETE = withStorefrontRevalidation(handleDELETE);

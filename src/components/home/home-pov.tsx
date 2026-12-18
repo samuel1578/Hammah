@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { getMediaById } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { Reveal } from "@/components/motion/reveal";
 import { MediaReveal } from "@/components/motion/media-reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { Container } from "@/components/ui/container";
 
 export function HomePointOfView() {
+  const { getMediaById } = useEditorialMedia();
   const media = getMediaById("home-pov");
 
   return (

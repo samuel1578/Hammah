@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 interface RouteContext {
@@ -25,7 +26,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   return NextResponse.json(data);
 }
 
-export async function PUT(request: NextRequest, { params }: RouteContext) {
+async function handlePUT(request: NextRequest, { params }: RouteContext) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -76,7 +77,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json(data);
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(_request: NextRequest, { params }: RouteContext) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -104,3 +105,6 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json({ message: "CTA deleted." });
 }
+
+export const PUT = withStorefrontRevalidation(handlePUT);
+export const DELETE = withStorefrontRevalidation(handleDELETE);

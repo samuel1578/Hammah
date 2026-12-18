@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 
 interface CTA {
   id: string;
@@ -13,7 +13,7 @@ interface CTA {
 }
 
 export async function getActiveCTAs(slot?: string): Promise<CTA[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   let query = supabase
     .from("cta_placements")

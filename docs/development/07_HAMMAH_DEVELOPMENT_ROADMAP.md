@@ -232,7 +232,22 @@
 
 ## Sprint 0.20 — Production Hardening / Cutover
 
-**Status:** 🔲 Not started
+**Status:** 🟡 In progress (Part 1 complete — December 18, 2026)
+
+### Part 1 — Done
+- Cache/revalidation tuning: catalogue ISR (60s) + on-demand revalidation from Admin mutations
+- Error states: public error boundary, global error, branded 404 for unmatched URLs
+- `/dev/media` env-gating (`ENABLE_DEV_ROUTES`)
+- `next.config.ts`: dead `media.slbyhammah.com` host removed; R2 host derived from `CLOUDFLARE_R2_PUBLIC_BASE_URL`
+- `middleware.ts` → `proxy.ts` (Next.js 16); `engines.node = 22.x` (Node 20 retired on Vercel)
+- Lint: 57 → 25 errors (catalogue/account `any` typed; 6 unused components removed)
+
+### Remaining
+- 25 React Compiler lint errors (admin pages, order drawer, Our Story) — need browser QA
+- Fixture removal / Pixieset + Unsplash editorial images → R2
+- `next/image` adoption (60 `<img>` warnings)
+- RLS, accessibility, performance audits; responsive QA; regression testing
+- Product-route 404s stream an empty HTML body (pre-existing Next 16 behaviour; renders client-side)
 
 **Goal:** Production-ready application with all hardcoded data removed, dynamic data verified, and performance/accessibility/SEO standards met.
 

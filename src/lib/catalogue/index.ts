@@ -10,6 +10,7 @@ export {
   getHomepageFeaturedProducts,
   getPublishedProductSitemapEntries,
   getPublishedCollectionSitemapEntries,
+  getEditorialImagePool,
 } from "./queries";
 export type { SitemapEntry } from "./queries";
 export type {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 import { uploadObject } from "@/lib/cloudflare/r2";
 import { getMediaUrl } from "@/lib/media/url";
@@ -27,7 +28,7 @@ function isVideo(mimeType: string): boolean {
   return mimeType.startsWith("video/");
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const auth = await requireAdmin({ includeUserId: true });
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -95,3 +96,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(data, { status: 201 });
 }
+
+export const POST = withStorefrontRevalidation(handlePOST);

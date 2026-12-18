@@ -7,6 +7,9 @@ import { PublicCTA } from "@/components/ui/public-cta";
 import { Container } from "@/components/ui/container";
 import { publicPageMetadata } from "@/lib/seo/site";
 
+// ISR: catalogue data is re-read at most every 60s; Admin saves revalidate immediately.
+export const revalidate = 60;
+
 const SHOP_TITLE = "Shop African Fashion";
 const SHOP_DESCRIPTION =
   "Shop contemporary African fashion from SL by HAMMAH, including expressive African-print trousers and statement pieces.";

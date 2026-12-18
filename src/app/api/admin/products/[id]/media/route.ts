@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { requireAdmin } from "@/lib/supabase/require-admin";
 
 interface RouteContext {
@@ -37,7 +38,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   return NextResponse.json(data);
 }
 
-export async function POST(request: NextRequest, { params }: RouteContext) {
+async function handlePOST(request: NextRequest, { params }: RouteContext) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -129,7 +130,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json(data, { status: 201 });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext) {
+async function handleDELETE(request: NextRequest, { params }: RouteContext) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
   const admin = auth.admin;
@@ -171,3 +172,6 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
 
   return NextResponse.json({ message: "Media unassigned." });
 }
+
+export const POST = withStorefrontRevalidation(handlePOST);
+export const DELETE = withStorefrontRevalidation(handleDELETE);

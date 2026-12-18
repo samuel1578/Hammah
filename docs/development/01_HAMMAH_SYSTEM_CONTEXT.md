@@ -123,7 +123,13 @@ src/
 
 **Total:** 34 routes (18 public + 15 admin + `/dev/media`)
 
-**Caching note:** All 5 Supabase-backed routes are request-time dynamic because the cookie-based Supabase server client (`src/lib/supabase/server.ts`) calls `cookies()`, which opts the route into dynamic rendering. No `export const revalidate`, `export const dynamic`, or `use cache` is used.
+**Caching note (Sprint 0.20):** The 5 catalogue routes (`/`, `/shop`, `/collections`, `/collections/[slug]`, `/product/[slug]`) are **ISR with `revalidate = 60`**; `/sitemap.xml` uses `revalidate = 3600`. Catalogue reads use the cookieless anonymous client `src/lib/supabase/public.ts` (RLS still restricts to published rows), so they no longer force dynamic rendering. The `[slug]` routes prerender all published slugs via `generateStaticParams`; new slugs render on first visit. Every successful Admin mutation route (except notification settings) is wrapped in `withStorefrontRevalidation()` (`src/lib/catalogue/revalidate.ts`), which calls `revalidatePath("/", "layout")` so Admin edits appear on the next visit. The cookie-based `src/lib/supabase/server.ts` is for user-specific reads only (account, saved, admin auth).
+
+**Error states (Sprint 0.20):** `src/app/(public)/error.tsx` (segment error boundary), `src/app/global-error.tsx` (root fallback), `src/app/(public)/not-found.tsx` and `src/app/not-found.tsx` (unmatched URLs, with header/footer, noindex).
+
+**`/dev/*` (Sprint 0.20):** returns 404 in production unless `ENABLE_DEV_ROUTES=true`.
+
+**Proxy:** `src/middleware.ts` was renamed to `src/proxy.ts` (Next.js 16 convention); behaviour unchanged, matcher `/admin/:path*`.
 
 ---
 

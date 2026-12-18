@@ -11,15 +11,15 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 /* ─────────────────────────────────────────────
    HOME — IN THE DETAILS / CRAFT
 
-   Uses the shared useRotatingImagePair hook for
-   Collection 001 random image rotation. Layout
+   Uses the shared useRotatingImagePair hook to
+   rotate images from the Admin Media Library. Layout
    and MediaSlot sub-component retained as-is
    to preserve existing appearance.
    ───────────────────────────────────────────── */
 
-export function HomeDetailCraft() {
+export function HomeDetailCraft({ imagePool }: { imagePool: string[] }) {
   const { slotAUrl, slotBUrl, shouldReduceMotion, sectionRef } =
-    useRotatingImagePair();
+    useRotatingImagePair(imagePool);
 
   return (
     <section
@@ -108,7 +108,7 @@ function MediaSlot({
   offset,
   shouldReduceMotion,
 }: {
-  src: string;
+  src: string | undefined;
   alt: string;
   colSpan: string;
   offset?: boolean;

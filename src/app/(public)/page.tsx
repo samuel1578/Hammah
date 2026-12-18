@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getHomepageFeaturedProducts, getCollectionProducts } from "@/lib/catalogue";
+import { getHomepageFeaturedProducts, getCollectionProducts, getEditorialImagePool } from "@/lib/catalogue";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import type { Product } from "@/types/products";
 import { HomeEditorialHero } from "@/components/home/home-editorial-hero";
@@ -22,6 +22,9 @@ import {
   SITE_TITLE,
   absoluteUrl,
 } from "@/lib/seo/site";
+
+// ISR: catalogue data is re-read at most every 60s; Admin saves revalidate immediately.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -65,9 +68,10 @@ function toLegacyProducts(items: CatalogueProduct[]): Product[] {
 }
 
 export default async function HomePage() {
-  const [featuredProducts, collectionProducts] = await Promise.all([
+  const [featuredProducts, collectionProducts, editorialImages] = await Promise.all([
     getHomepageFeaturedProducts(),
     getCollectionProducts("collection-001"),
+    getEditorialImagePool(),
   ]);
 
   return (
@@ -75,7 +79,7 @@ export default async function HomePage() {
       <HomeEditorialHero />
       <HomeCollection001 products={toLegacyProducts(collectionProducts)} />
       <HomeHammahWorld />
-      <HomeDetailCraft />
+      <HomeDetailCraft imagePool={editorialImages} />
       <HomeFeaturedPieces products={toLegacyProducts(featuredProducts)} />
       <Container className="py-8 text-center">
         <PublicCTA slot="home_midpage" />

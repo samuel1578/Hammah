@@ -10,7 +10,7 @@ import {
   ArrowLeft,
   Mail,
 } from "lucide-react";
-import { getMediaById } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { createClient } from "@/lib/supabase/client";
 import { SITE_ORIGIN } from "@/lib/seo/site";
 
@@ -19,6 +19,7 @@ type PageState = "form" | "loading" | "verify-email" | "error";
 type FieldErrors = Record<string, string>;
 
 export default function SignupPage() {
+  const { getMediaById } = useEditorialMedia();
   const shouldReduceMotion = useReducedMotion();
   const media2 = getMediaById("signup-step-02");
   const activeMedia = media2;

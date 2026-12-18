@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getMediaBySection } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { Reveal } from "@/components/motion/reveal";
 import { MediaReveal } from "@/components/motion/media-reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
@@ -33,6 +33,7 @@ const worldCategories = [
 ];
 
 export function HomeHammahWorld() {
+  const { getMediaBySection } = useEditorialMedia();
   return (
     <section className="py-16 md:py-36 bg-surface" aria-labelledby="hammah-world-heading">
       <Container>

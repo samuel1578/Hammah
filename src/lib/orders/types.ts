@@ -46,6 +46,17 @@ export interface OrderItem {
   createdAt: string;
 }
 
+/** Raw `order_items` columns as selected by the account order pages. */
+export interface OrderItemRow {
+  product_name_snapshot: string;
+  variant_label: string | null;
+  quantity: number;
+  pricing_mode_snapshot: string;
+  price_amount_snapshot: number | null;
+  currency: string;
+  media_url_snapshot: string | null;
+}
+
 export interface CreateOrderRequest {
   customer_name: string;
   customer_phone: string;

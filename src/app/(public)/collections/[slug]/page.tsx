@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublishedCollectionBySlug, getCollectionProducts } from "@/lib/catalogue";
+import { getPublishedCollectionBySlug, getCollectionProducts, getPublishedCollectionSitemapEntries } from "@/lib/catalogue";
 import type { CatalogueProduct } from "@/lib/catalogue";
 import type { Product } from "@/types/products";
 import { CollectionSlugClient } from "./collection-slug-client";
@@ -16,6 +16,15 @@ import {
   SITE_NAME,
   absoluteUrl,
 } from "@/lib/seo/site";
+
+// ISR: catalogue data is re-read at most every 60s; Admin saves revalidate immediately.
+export const revalidate = 60;
+
+// Prerender every published collection at build; new ones render on first visit.
+export async function generateStaticParams() {
+  const entries = await getPublishedCollectionSitemapEntries();
+  return entries.map(({ slug }) => ({ slug }));
+}
 
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;

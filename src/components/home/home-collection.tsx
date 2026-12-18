@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getMediaBySection } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import type { Product } from "@/types/products";
 import { Reveal } from "@/components/motion/reveal";
 import { MediaReveal } from "@/components/motion/media-reveal";
@@ -18,6 +18,7 @@ interface HomeCollection001Props {
 }
 
 export function HomeCollection001({ products }: HomeCollection001Props) {
+  const { getMediaBySection } = useEditorialMedia();
   const media = getMediaBySection("collection-001");
   const hasProducts = products.length > 0;
 

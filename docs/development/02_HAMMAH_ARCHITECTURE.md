@@ -58,7 +58,7 @@
 - **PDP:** Server component for data, client component for interactivity
 - **Admin pages:** Client components with authenticated data fetching
 - **API routes:** Server-side mutations (orders, media upload, admin CRUD)
-- **Middleware:** Session handling, auth redirects, admin role checks
+- **Proxy (`src/proxy.ts`, formerly middleware):** Session handling, auth redirects, admin role checks
 - **SEO:** `generateMetadata()` for all public pages, dynamic sitemap
 
 ### Supabase
@@ -240,6 +240,8 @@ Components requiring interactivity:
 ---
 
 ## 9. Caching / Revalidation Principles
+
+> **Implemented (Sprint 0.20):** catalogue routes are ISR at 60s via the cookieless public client; Admin mutations call `revalidatePath("/", "layout")` through `withStorefrontRevalidation()`. Editorial/legal pages are fully static (no data reads), so no 3600s window is needed. See `01_HAMMAH_SYSTEM_CONTEXT.md` §4.
 
 | Page Type | Strategy | Revalidation |
 |-----------|----------|-------------|

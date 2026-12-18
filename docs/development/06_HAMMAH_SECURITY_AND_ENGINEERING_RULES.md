@@ -168,6 +168,9 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 # WhatsApp
 NEXT_PUBLIC_HAMMAH_WHATSAPP_NUMBER=
+
+# Dev tools — /dev/* is 404 in production unless set to true
+ENABLE_DEV_ROUTES=
 ```
 
 ### Rules

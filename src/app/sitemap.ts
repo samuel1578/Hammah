@@ -5,6 +5,9 @@ import {
 } from "@/lib/catalogue";
 import { absoluteUrl } from "@/lib/seo/site";
 
+// ISR: catalogue data is re-read at most every 3600s; Admin saves revalidate immediately.
+export const revalidate = 3600;
+
 const staticRoutes: MetadataRoute.Sitemap = [
   { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
   { url: absoluteUrl("/shop"), changeFrequency: "daily", priority: 0.9 },

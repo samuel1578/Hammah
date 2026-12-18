@@ -1,9 +1,56 @@
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { CatalogueProduct, CatalogueCollection, CatalogueCategory } from "./types";
 
+// Row shapes returned by the catalogue selects below. Embedded relations may
+// come back as an object or a one-element array depending on the FK shape.
+type MaybeArray<T> = T | T[] | null;
+
+interface MediaRow {
+  sort_order: number;
+  role: "primary" | "hover" | "gallery" | "detail";
+  media_asset: MaybeArray<{ public_url: string }>;
+}
+
+interface VariantRow {
+  size_label: string;
+  size_value: string;
+  available: boolean;
+  sort_order: number;
+}
+
+interface ProductRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  pricing_mode: CatalogueProduct["pricingMode"];
+  price_amount: number | null;
+  currency: string | null;
+  availability: CatalogueProduct["availability"];
+  sort_order: number;
+  video_url: string | null;
+  size_guide_id: string | null;
+  category: MaybeArray<{ slug: string; name: string }>;
+  product_media: MediaRow[] | null;
+  product_variants: VariantRow[] | null;
+  video_asset: MaybeArray<{ public_url: string }>;
+}
+
+interface NamedRow {
+  id: string;
+  slug: string;
+  name: string;
+  sort_order: number;
+}
+
+function one<T>(value: MaybeArray<T> | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
 export async function getPublishedProducts(): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: products, error } = await supabase
     .from("products")
@@ -22,13 +69,13 @@ export async function getPublishedProducts(): Promise<CatalogueProduct[]> {
 
   if (error || !products) return [];
 
-  return products.map((p: any) => mapProduct(p));
+  return products.map((p) => mapProduct(p as unknown as ProductRow));
 }
 
 export const getPublishedProductBySlug = cache(async function getPublishedProductBySlug(
   slug: string,
 ): Promise<CatalogueProduct | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: product, error } = await supabase
     .from("products")
@@ -52,7 +99,7 @@ export const getPublishedProductBySlug = cache(async function getPublishedProduc
 });
 
 export async function getRelatedProducts(currentSlug: string, count = 4): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: products, error } = await supabase
     .from("products")
@@ -73,11 +120,11 @@ export async function getRelatedProducts(currentSlug: string, count = 4): Promis
 
   if (error || !products) return [];
 
-  return products.map((p: any) => mapProduct(p));
+  return products.map((p) => mapProduct(p as unknown as ProductRow));
 }
 
 export async function getPublishedCollections(): Promise<CatalogueCollection[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: collections, error } = await supabase
     .from("collections")
@@ -87,7 +134,7 @@ export async function getPublishedCollections(): Promise<CatalogueCollection[]> 
 
   if (error || !collections) return [];
 
-  return collections.map((c: any) => ({
+  return (collections as unknown as (NamedRow & { description: string | null })[]).map((c) => ({
     id: c.id,
     slug: c.slug,
     name: c.name,
@@ -99,7 +146,7 @@ export async function getPublishedCollections(): Promise<CatalogueCollection[]> 
 export const getPublishedCollectionBySlug = cache(async function getPublishedCollectionBySlug(
   slug: string,
 ): Promise<CatalogueCollection | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: collection, error } = await supabase
     .from("collections")
@@ -120,7 +167,7 @@ export const getPublishedCollectionBySlug = cache(async function getPublishedCol
 });
 
 export async function getCollectionProducts(collectionSlug: string): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: cp, error: cpError } = await supabase
     .from("collection_products")
@@ -145,12 +192,13 @@ export async function getCollectionProducts(collectionSlug: string): Promise<Cat
   if (cpError || !cp) return [];
 
   return cp
-    .filter((row: any) => row.product)
-    .map((row: any) => mapProduct(row.product));
+    .map((row) => one(row.product as unknown as MaybeArray<ProductRow>))
+    .filter((product): product is ProductRow => product !== null)
+    .map(mapProduct);
 }
 
 export async function getPublishedCategories(): Promise<CatalogueCategory[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: categories, error } = await supabase
     .from("categories")
@@ -160,7 +208,7 @@ export async function getPublishedCategories(): Promise<CatalogueCategory[]> {
 
   if (error || !categories) return [];
 
-  return categories.map((c: any) => ({
+  return (categories as unknown as (NamedRow & { short_description: string | null })[]).map((c) => ({
     id: c.id,
     slug: c.slug,
     name: c.name,
@@ -170,7 +218,7 @@ export async function getPublishedCategories(): Promise<CatalogueCategory[]> {
 }
 
 export async function getProductsByCategorySlug(categorySlug: string): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: products, error } = await supabase
     .from("products")
@@ -190,11 +238,11 @@ export async function getProductsByCategorySlug(categorySlug: string): Promise<C
 
   if (error || !products) return [];
 
-  return products.map((p: any) => mapProduct(p));
+  return products.map((p) => mapProduct(p as unknown as ProductRow));
 }
 
 export async function getHomepageFeaturedProducts(): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data: hfp, error } = await supabase
     .from("homepage_featured_products")
@@ -218,29 +266,30 @@ export async function getHomepageFeaturedProducts(): Promise<CatalogueProduct[]>
   if (error || !hfp) return [];
 
   return hfp
-    .filter((row: any) => row.product)
-    .map((row: any) => mapProduct(row.product));
+    .map((row) => one(row.product as unknown as MaybeArray<ProductRow>))
+    .filter((product): product is ProductRow => product !== null)
+    .map(mapProduct);
 }
 
-function mapProduct(row: any): CatalogueProduct {
-  const mediaRows: any[] = row.product_media ?? [];
-  const variants: any[] = row.product_variants ?? [];
+function mapProduct(row: ProductRow): CatalogueProduct {
+  const mediaRows = row.product_media ?? [];
+  const variants = row.product_variants ?? [];
 
-  const primary = mediaRows.find((m: any) => m.role === "primary")?.media_asset?.public_url ?? "";
-  const hover = mediaRows.find((m: any) => m.role === "hover")?.media_asset?.public_url;
+  const primary = one(mediaRows.find((m) => m.role === "primary")?.media_asset)?.public_url ?? "";
+  const hover = one(mediaRows.find((m) => m.role === "hover")?.media_asset)?.public_url;
   const gallery = mediaRows
-    .filter((m: any) => m.role === "gallery")
-    .sort((a: any, b: any) => a.sort_order - b.sort_order)
-    .map((m: any) => m.media_asset?.public_url ?? "");
+    .filter((m) => m.role === "gallery")
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((m) => one(m.media_asset)?.public_url ?? "");
   const details = mediaRows
-    .filter((m: any) => m.role === "detail")
-    .sort((a: any, b: any) => a.sort_order - b.sort_order)
-    .map((m: any) => m.media_asset?.public_url ?? "");
+    .filter((m) => m.role === "detail")
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((m) => one(m.media_asset)?.public_url ?? "");
 
-  const category = Array.isArray(row.category) ? row.category[0] : row.category;
+  const category = one(row.category);
 
   // Prefer the joined video_asset URL; fall back to legacy video_url column
-  const videoAsset = Array.isArray(row.video_asset) ? row.video_asset[0] : row.video_asset;
+  const videoAsset = one(row.video_asset);
   const videoUrl = videoAsset?.public_url ?? row.video_url ?? null;
 
   return {
@@ -264,7 +313,7 @@ function mapProduct(row: any): CatalogueProduct {
       details,
       thumbnail: primary,
     },
-    variants: variants.map((v: any) => ({
+    variants: variants.map((v) => ({
       label: v.size_label,
       value: v.size_value,
       available: v.available,
@@ -278,7 +327,7 @@ export interface SitemapEntry {
 }
 
 export async function getPublishedProductSitemapEntries(): Promise<SitemapEntry[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("products")
@@ -294,7 +343,7 @@ export async function getPublishedProductSitemapEntries(): Promise<SitemapEntry[
 }
 
 export async function getPublishedCollectionSitemapEntries(): Promise<SitemapEntry[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
 
   const { data, error } = await supabase
     .from("collections")
@@ -307,4 +356,27 @@ export async function getPublishedCollectionSitemapEntries(): Promise<SitemapEnt
   return (data as { slug: string; updated_at: string }[])
     .filter((row) => row.slug && row.updated_at)
     .map((row) => ({ slug: row.slug, updatedAt: row.updated_at }));
+}
+
+/**
+ * Image pool for the rotating editorial sections ("In the Details" on the
+ * homepage, the craft section on Our Story). Draws from the Admin Media
+ * Library: every image asset served from our own storage. Legacy Pixieset
+ * URLs are excluded because that gallery is no longer reachable.
+ */
+export async function getEditorialImagePool(): Promise<string[]> {
+  const supabase = createPublicClient();
+
+  const { data, error } = await supabase
+    .from("media_assets")
+    .select("public_url")
+    .eq("media_type", "image")
+    .not("public_url", "ilike", "%pixieset%")
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data
+    .map((row) => row.public_url as string)
+    .filter((url) => typeof url === "string" && url.length > 0);
 }

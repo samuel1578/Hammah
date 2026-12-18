@@ -2,44 +2,48 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { COLLECTION_001_PIXIESET } from "@/data/pixieset-collection-001";
-
 /* ─────────────────────────────────────────────
    IMAGE HELPERS
-   Uses the full 160-image Collection 001 pool.
-   Deterministic initial pair avoids hydration
-   mismatch; random pair selected after mount.
+   The pool is a list of image URLs from the
+   Admin Media Library, passed in by the server.
+   Slots hold indices into that pool. The initial
+   pair is deterministic (0, 1) to avoid hydration
+   mismatch; a random pair is picked after mount.
    ───────────────────────────────────────────── */
 
-const DEFAULT_INITIAL: [number, number] = [6, 7];
 const DEFAULT_INTERVAL = 1500;
 
-function pickRandom(exclude: number[]): number {
+function pickRandom(poolSize: number, exclude: number[]): number {
+  // Not enough images to avoid repeats: fall back to the first free index.
+  if (poolSize <= exclude.length) return exclude.length < poolSize ? exclude.length : 0;
   let idx: number;
   do {
-    idx = Math.floor(Math.random() * COLLECTION_001_PIXIESET.length);
-  } while (exclude.includes(COLLECTION_001_PIXIESET[idx].number));
-  return COLLECTION_001_PIXIESET[idx].number;
-}
-
-function getUrl(num: number): string {
-  return COLLECTION_001_PIXIESET.find((img) => img.number === num)?.url ?? "";
+    idx = Math.floor(Math.random() * poolSize);
+  } while (exclude.includes(idx));
+  return idx;
 }
 
 /* ─────────────────────────────────────────────
    HOOK — useRotatingImagePair
 
-   Manages two image slots from the Collection
-   001 pool. One slot changes at a time.
+   Manages two image slots from the Media Library
+   pool. One slot changes at a time.
    Pauses when section is outside viewport.
    Preloads replacement before swapping.
+   With fewer than 3 images there is nothing to
+   rotate to, so the pair stays still.
    ───────────────────────────────────────────── */
 
 export function useRotatingImagePair(
-  initialA: number = DEFAULT_INITIAL[0],
-  initialB: number = DEFAULT_INITIAL[1],
+  pool: string[],
   interval: number = DEFAULT_INTERVAL,
 ) {
+  const initialA = 0;
+  const initialB = pool.length > 1 ? 1 : 0;
+  const canRotate = pool.length > 2;
+  // undefined (not "") when the pool is empty, so no broken <img> request is made
+  const getUrl = useCallback((idx: number): string | undefined => pool[idx] || undefined, [pool]);
+
   const [slotA, setSlotA] = useState(initialA);
   const [slotB, setSlotB] = useState(initialB);
   const [mounted, setMounted] = useState(false);
@@ -59,8 +63,12 @@ export function useRotatingImagePair(
 
   /* ── Randomise after mount (client-only) ── */
   useEffect(() => {
-    const a = pickRandom([initialB]);
-    const b = pickRandom([initialB, a]);
+    if (!canRotate) {
+      const id = requestAnimationFrame(() => setMounted(true));
+      return () => cancelAnimationFrame(id);
+    }
+    const a = pickRandom(pool.length, [initialB]);
+    const b = pickRandom(pool.length, [initialB, a]);
     slotARef.current = a;
     slotBRef.current = b;
     const id = requestAnimationFrame(() => {
@@ -78,12 +86,12 @@ export function useRotatingImagePair(
     nextSlotRef.current = target === 0 ? 1 : 0;
     if (target === 0) {
       const other = slotBRef.current;
-      setSlotA((current) => pickRandom([other, current]));
+      setSlotA((current) => pickRandom(pool.length, [other, current]));
     } else {
       const other = slotARef.current;
-      setSlotB((current) => pickRandom([other, current]));
+      setSlotB((current) => pickRandom(pool.length, [other, current]));
     }
-  }, []);
+  }, [pool.length]);
 
   /* ── Timer management ── */
   const startTimers = useCallback(() => {
@@ -110,7 +118,7 @@ export function useRotatingImagePair(
   /* ── IntersectionObserver — pause when not visible ── */
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el || shouldReduceMotion) return;
+    if (!el || shouldReduceMotion || !canRotate) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -130,7 +138,7 @@ export function useRotatingImagePair(
       observer.disconnect();
       stopTimers();
     };
-  }, [startTimers, stopTimers, shouldReduceMotion]);
+  }, [startTimers, stopTimers, shouldReduceMotion, canRotate]);
 
   /* ── Cleanup on unmount ── */
   useEffect(() => () => stopTimers(), [stopTimers]);
@@ -138,11 +146,13 @@ export function useRotatingImagePair(
   /* ── Preload incoming images ── */
   useEffect(() => {
     if (!mounted) return;
-    [slotA, slotB].forEach((num) => {
+    [slotA, slotB].forEach((idx) => {
+      const url = getUrl(idx);
+      if (!url) return;
       const img = new Image();
-      img.src = getUrl(num);
+      img.src = url;
     });
-  }, [mounted, slotA, slotB]);
+  }, [mounted, slotA, slotB, getUrl]);
 
   return {
     slotAUrl: getUrl(slotA),
@@ -163,8 +173,8 @@ export function useRotatingImagePair(
    ───────────────────────────────────────────── */
 
 interface RotatingImagePairProps {
-  initialA?: number;
-  initialB?: number;
+  /** Image URLs from the Media Library */
+  pool: string[];
   altA: string;
   altB: string;
   /** Outer wrapper className (grid, gap, etc.) */
@@ -179,8 +189,7 @@ interface RotatingImagePairProps {
 }
 
 export function RotatingImagePair({
-  initialA = DEFAULT_INITIAL[0],
-  initialB = DEFAULT_INITIAL[1],
+  pool,
   altA,
   altB,
   className = "",
@@ -190,7 +199,7 @@ export function RotatingImagePair({
   interval = DEFAULT_INTERVAL,
 }: RotatingImagePairProps) {
   const { slotAUrl, slotBUrl, shouldReduceMotion, sectionRef } =
-    useRotatingImagePair(initialA, initialB, interval);
+    useRotatingImagePair(pool, interval);
 
   return (
     <div ref={sectionRef} className={className}>

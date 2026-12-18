@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { getMediaById } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { TextReveal } from "@/components/motion/text-reveal";
 import { Reveal } from "@/components/motion/reveal";
 
@@ -13,6 +13,7 @@ const triptychIds = [
 ];
 
 export function HomeClosing() {
+  const { getMediaById } = useEditorialMedia();
   const shouldReduceMotion = useReducedMotion();
   const media = getMediaById("home-closing");
 

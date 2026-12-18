@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { getMediaByRoute } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { Reveal } from "@/components/motion/reveal";
 import { MediaReveal } from "@/components/motion/media-reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
@@ -19,6 +19,7 @@ const benefits = [
 ];
 
 export function LegacyPage() {
+  const { getMediaByRoute } = useEditorialMedia();
   const media = getMediaByRoute("/legacy");
   const since = media.find((m) => m.section === "since");
 

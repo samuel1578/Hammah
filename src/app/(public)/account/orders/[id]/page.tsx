@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/currency";
+import type { OrderItemRow } from "@/lib/orders/types";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,7 +36,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  const items = (order.order_items as any[]) ?? [];
+  const items = (order.order_items as OrderItemRow[] | null) ?? [];
 
   const statusLabels: Record<string, string> = {
     pending: "Request received",
@@ -82,7 +83,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           Items
         </h2>
         <div className="space-y-4">
-          {items.map((item: any, idx: number) => (
+          {items.map((item, idx) => (
             <div
               key={idx}
               className="flex items-start gap-4 rounded-md border border-border bg-surface p-4"

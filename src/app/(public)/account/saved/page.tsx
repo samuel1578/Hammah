@@ -56,20 +56,31 @@ export default async function AccountSavedPage() {
     `)
     .in("id", productIds);
 
-  const productMap = new Map<string, any>();
+  interface SavedProductRow {
+    id: string;
+    slug: string;
+    name: string;
+    availability: string;
+    status: string;
+    category: { name: string } | { name: string }[] | null;
+    product_media: { role: string; media_asset: { public_url: string } | { public_url: string }[] | null }[] | null;
+  }
+
+  const productMap = new Map<string, SavedProductRow>();
   if (products) {
     for (const p of products) {
-      productMap.set(p.id, p);
+      productMap.set(p.id, p as unknown as SavedProductRow);
     }
   }
 
   const saved = savedRows
     .filter((r) => productMap.has(r.product_id))
     .map((r) => {
-      const p = productMap.get(r.product_id);
-      const mediaRows: any[] = p.product_media ?? [];
+      const p = productMap.get(r.product_id)!;
+      const mediaRows = p.product_media ?? [];
+      const primaryAsset = mediaRows.find((m) => m.role === "primary")?.media_asset;
       const primary =
-        mediaRows.find((m: any) => m.role === "primary")?.media_asset
+        (Array.isArray(primaryAsset) ? primaryAsset[0] : primaryAsset)
           ?.public_url ?? "";
 
       return {

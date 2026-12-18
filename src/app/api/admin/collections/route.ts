@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { withStorefrontRevalidation } from "@/lib/catalogue/revalidate";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const supabase = createAdminClient();
   const body = await request.json();
 
@@ -54,3 +55,5 @@ export async function POST(request: Request) {
 
   return NextResponse.json(data, { status: 201 });
 }
+
+export const POST = withStorefrontRevalidation(handlePOST);

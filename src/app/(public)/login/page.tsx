@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
-import { getMediaById } from "@/data/media-manifest";
+import { useEditorialMedia } from "@/components/media/editorial-media";
 import { createClient } from "@/lib/supabase/client";
 
 type LoginError = "invalid" | "generic" | "unverified" | null;
 
 export default function LoginPage() {
+  const { getMediaById } = useEditorialMedia();
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const media = getMediaById("login-editorial");
